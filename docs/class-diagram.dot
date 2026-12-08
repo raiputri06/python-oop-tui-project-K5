@@ -1,0 +1,78 @@
+digraph G {
+  graph [rankdir=BT, splines=true, nodesep=0.35, ranksep=0.8, fontname="DejaVu Sans", bgcolor="white", pad=0.3];
+  node  [shape=plain, fontname="DejaVu Sans", fontsize=10];
+  edge  [fontname="DejaVu Sans", fontsize=9];
+
+  Vehicle [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><i>«abstract»</i><br/><b>Vehicle</b></td></tr><hr/>
+    <tr><td align="left">- plate_number: str<br align="left"/>- brand: str<br align="left"/>- daily_rate: int<br align="left"/>- available: bool<br align="left"/></td></tr><hr/>
+    <tr><td align="left">+ brand = (setter) ⚡InvalidDataError<br align="left"/>+ daily_rate = (setter) ⚡InvalidDataError<br align="left"/>+ mark_rented() ⚡VehicleUnavailableError<br align="left"/>+ mark_returned() ⚡VehicleUnavailableError<br align="left"/>+ describe(): str<br align="left"/></td></tr></table>>];
+  InsuranceMixin [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><b>InsuranceMixin</b></td></tr><hr/>
+    <tr><td align="left">+ insurance_fee(days) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
+  Car [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><b>Car</b></td></tr><hr/>
+    <tr><td align="left">- seats: int<br align="left"/></td></tr><hr/>
+    <tr><td align="left">+ seats = (setter) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
+  Motorcycle [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><b>Motorcycle</b></td></tr><hr/>
+    <tr><td align="left">- motor_type: str<br align="left"/></td></tr><hr/>
+    <tr><td align="left">+ motor_type = (setter) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
+  Van [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><b>Van</b></td></tr><hr/>
+    <tr><td align="left">- capacity: int<br align="left"/></td></tr><hr/>
+    <tr><td align="left">+ capacity = (setter) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
+  Customer [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><b>Customer</b></td></tr><hr/>
+    <tr><td align="left">- customer_id: str<br align="left"/>- name: str<br align="left"/>- phone: str<br align="left"/></td></tr><hr/>
+    <tr><td align="left">+ name / phone = (setter) ⚡InvalidDataError<br align="left"/>+ from_string(id, text) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
+  Invoice [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><b>Invoice</b></td></tr><hr/>
+    <tr><td align="left">- rent_cost: int<br align="left"/>- insurance_cost: int<br align="left"/></td></tr><hr/>
+    <tr><td align="left">+ Invoice(rent, insurance) ⚡InvalidDataError<br align="left"/>+ total: int<br align="left"/></td></tr></table>>];
+  Rental [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><b>Rental</b></td></tr><hr/>
+    <tr><td align="left">- rental_id: str<br align="left"/>- days: int<br align="left"/>- status: str<br align="left"/></td></tr><hr/>
+    <tr><td align="left">+ Rental(id, customer, vehicle, days) ⚡InvalidDataError<br align="left"/>+ start() ⚡RentalStateError, VehicleUnavailableError<br align="left"/>+ finish() ⚡RentalStateError, VehicleUnavailableError<br align="left"/>+ receipt(): str<br align="left"/></td></tr></table>>];
+  RentalManager [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
+    <tr><td><b>RentalManager</b></td></tr><hr/>
+    <tr><td align="left">- vehicles: dict<br align="left"/>- rentals: dict<br align="left"/></td></tr><hr/>
+    <tr><td align="left">+ add_vehicle(v) ⚡InvalidDataError<br align="left"/>+ find_vehicle(plat) ⚡VehicleNotFoundError<br align="left"/>+ rent_vehicle(plat, cust, days) ⚡InvalidDataError,<br align="left"/>      VehicleNotFoundError, VehicleUnavailableError<br align="left"/>+ return_vehicle(id) ⚡RentalNotFoundError, RentalStateError<br align="left"/></td></tr></table>>];
+
+  RentalError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
+    <tr><td><i>«exception»</i><br/><b>RentalError</b></td></tr><hr/>
+    <tr><td align="left">+ message: str<br align="left"/></td></tr></table>>];
+  InvalidDataError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
+    <tr><td><i>«exception»</i><br/><b>InvalidDataError</b></td></tr><hr/>
+    <tr><td align="left">+ field: str<br align="left"/>+ value: any<br align="left"/></td></tr></table>>];
+  VehicleNotFoundError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
+    <tr><td><i>«exception»</i><br/><b>VehicleNotFoundError</b></td></tr><hr/>
+    <tr><td align="left">+ plate_number: str<br align="left"/></td></tr></table>>];
+  VehicleUnavailableError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
+    <tr><td><i>«exception»</i><br/><b>VehicleUnavailableError</b></td></tr><hr/>
+    <tr><td align="left">+ plate_number: str<br align="left"/></td></tr></table>>];
+  RentalNotFoundError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
+    <tr><td><i>«exception»</i><br/><b>RentalNotFoundError</b></td></tr><hr/>
+    <tr><td align="left">+ rental_id: str<br align="left"/></td></tr></table>>];
+  RentalStateError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
+    <tr><td><i>«exception»</i><br/><b>RentalStateError</b></td></tr><hr/>
+    <tr><td align="left">+ rental_id: str<br align="left"/>+ status: str<br align="left"/></td></tr></table>>];
+  Exception [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#EEEEEE"><tr><td><i>«built-in»</i><br/><b>Exception</b></td></tr></table>>];
+
+  // pewarisan (segitiga kosong)
+  edge [arrowhead=empty];
+  Car -> Vehicle; Motorcycle -> Vehicle; Van -> Vehicle;
+  Car -> InsuranceMixin; Van -> InsuranceMixin;
+  RentalError -> Exception;
+  InvalidDataError -> RentalError; VehicleNotFoundError -> RentalError;
+  VehicleUnavailableError -> RentalError; RentalNotFoundError -> RentalError; RentalStateError -> RentalError;
+
+  // asosiasi / komposisi / agregasi
+  edge [arrowhead=none, style=solid];
+  Rental -> Customer [arrowhead=vee, headlabel="1", taillabel="0..*"];
+  Rental -> Vehicle  [arrowhead=vee, headlabel="1", taillabel="0..*"];
+  Rental -> Invoice  [arrowhead=diamond, headlabel="1", taillabel="1"];
+  RentalManager -> Rental  [arrowhead=odiamond, headlabel="0..*", taillabel="1"];
+  RentalManager -> Vehicle [arrowhead=odiamond, headlabel="0..*", taillabel="1"];
+
+}
