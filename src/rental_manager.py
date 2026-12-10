@@ -1,71 +1,128 @@
-# Pengelola kendaraan dan transaksi.
+# Pengelola kendaraan dan transaksi rental.
 
-from customer import Customer
-from invoice import Invoice
-from rental import Rental
-from vehicle import Vehicle
-# [BARU] Import custom exception dari errors.py.
-from errors import InvalidDataError, VehicleNotFoundError, RentalNotFoundError
+from rentify.models import (
+    Kendaraan,
+    Pelanggan,
+    Penyewaan,
+    Tagihan
+)
 
-class RentalManager:
+from rentify.exceptions import (
+    DataTidakValidError,
+    KendaraanTidakDitemukanError,
+    PenyewaanTidakDitemukanError
+)
+
+
+class PengelolaRental:
+
     def __init__(self):
-        self.__vehicles = {}   # plat nomor -> Vehicle
-        self.__rentals = {}    # ID rental  -> Rental
-        self.__next_rental_no = 1
+        self.__kendaraan = {}
+        self.__penyewaan = {}
+        self.__nomor_penyewaan_berikutnya = 1
 
-    def add_vehicle(self, vehicle: Vehicle) -> None:
-        # [BARU] Hanya objek Vehicle yang boleh didaftarkan.
-        if not isinstance(vehicle, Vehicle):
-            raise InvalidDataError("vehicle", vehicle, "Hanya objek kendaraan yang dapat didaftarkan.")
-        # [BARU] Cek plat duplikat. Aturan bisnis #1: plat nomor harus unik.
-        if vehicle.plate_number in self.__vehicles:
-            raise InvalidDataError("plate_number", vehicle.plate_number,
-                                   f"Kendaraan dengan plat {vehicle.plate_number} sudah terdaftar.")
-        self.__vehicles[vehicle.plate_number] = vehicle
+    def daftarkan_kendaraan(self, kendaraan: Kendaraan) -> None:
+        if not isinstance(kendaraan, Kendaraan):
+            raise DataTidakValidError(
+                "kendaraan",
+                kendaraan,
+                "Hanya objek kendaraan yang dapat didaftarkan."
+            )
 
-    def find_vehicle(self, plate_number: str) -> Vehicle:
-        # [UBAH] Gaya EAFP ("Easier to Ask Forgiveness than Permission"): langsung ambil
-        # dari dict, tangani KeyError jika tidak ada. Sebelumnya: loop + pengecekan satu per satu (LBYL).
+        if kendaraan.nomor_polisi in self.__kendaraan:
+            raise DataTidakValidError(
+                "nomor_polisi",
+                kendaraan.nomor_polisi,
+                "Kendaraan dengan nomor polisi tersebut sudah terdaftar."
+            )
+
+        self.__kendaraan[kendaraan.nomor_polisi] = kendaraan
+
+    def cari_kendaraan(self, nomor_polisi: str) -> Kendaraan:
         try:
-            return self.__vehicles[plate_number]
+            return self.__kendaraan[nomor_polisi]
         except (KeyError, TypeError) as error:
-            # `from error` menyambungkan exception asli sebagai penyebab (__cause__).
-            raise VehicleNotFoundError(plate_number) from error
+            raise KendaraanTidakDitemukanError(
+                nomor_polisi
+            ) from error
 
-    def rent_vehicle(self, plate_number: str, customer: Customer, days: int) -> Rental:
-        # [BARU] Validasi data pelanggan sebelum membuat transaksi.
-        if not isinstance(customer, Customer):
-            raise InvalidDataError("customer", customer, "Penyewaan harus memiliki data pelanggan yang valid.")
-        vehicle = self.find_vehicle(plate_number)
-        rental = Rental(f"R{self.__next_rental_no:03d}", customer, vehicle, days)
-        # Catatan: jika start() gagal, transaksi belum disimpan ke daftar.
-        rental.start()
-        self.__rentals[rental.rental_id] = rental
-        self.__next_rental_no += 1
-        return rental
+    def lakukan_penyewaan(
+        self,
+        nomor_polisi: str,
+        pelanggan: Pelanggan,
+        lama_sewa: int
+    ) -> Penyewaan:
 
-    def return_vehicle(self, rental_id: str) -> Rental:
-        rental = self.__find_rental(rental_id)
-        rental.finish()
-        return rental
+        if not isinstance(pelanggan, Pelanggan):
+            raise DataTidakValidError(
+                "pelanggan",
+                pelanggan,
+                "Data pelanggan tidak valid."
+            )
 
-    def __find_rental(self, rental_id: str) -> Rental:
-        # [UBAH] EAFP + raise ... from, sama seperti find_vehicle().
+        kendaraan = self.cari_kendaraan(nomor_polisi)
+
+        penyewaan = Penyewaan(
+            f"R{self.__nomor_penyewaan_berikutnya:03d}",
+            pelanggan,
+            kendaraan,
+            lama_sewa
+        )
+
+        penyewaan.mulai()
+
+        self.__penyewaan[penyewaan.id_penyewaan] = penyewaan
+        self.__nomor_penyewaan_berikutnya += 1
+
+        return penyewaan
+
+    def kembalikan_kendaraan(self, id_penyewaan: str) -> Penyewaan:
+        penyewaan = self.__cari_penyewaan(id_penyewaan)
+        penyewaan.kembalikan()
+        return penyewaan
+
+    def __cari_penyewaan(self, id_penyewaan: str) -> Penyewaan:
         try:
-            return self.__rentals[rental_id]
+            return self.__penyewaan[id_penyewaan]
         except (KeyError, TypeError) as error:
-            raise RentalNotFoundError(rental_id) from error
+            raise PenyewaanTidakDitemukanError(
+                id_penyewaan
+            ) from error
 
-    def show_vehicles(self) -> None:
+    def tampilkan_daftar_kendaraan(self) -> None:
         print("\n========== DAFTAR KENDARAAN ==========")
-        for number, vehicle in enumerate(self.__vehicles.values(), start=1):
-            status = "Tersedia" if vehicle.is_available else "Disewa"
-            print(f"{number}. {vehicle}")
-            print(f"   Harga: {Invoice.to_rupiah(vehicle.daily_rate)}/hari | Status: {status}")
+
+        for nomor, kendaraan in enumerate(
+            self.__kendaraan.values(), start=1
+        ):
+            status = "Tersedia" if kendaraan.tersedia else "Disewa"
+
+            print(f"{nomor}. {kendaraan}")
+            print(
+                f"   Harga: {Tagihan.format_rupiah(kendaraan.tarif_harian)}"
+                f"/hari | Status: {status}"
+            )
+
         print("======================================")
 
-    def show_transactions(self) -> None:
+    def tampilkan_daftar_transaksi(self) -> None:
         print("\n========== DAFTAR TRANSAKSI ==========")
-        for rental in self.__rentals.values():
-            print(f"{rental} | Total: {Invoice.to_rupiah(rental.total_price)}")
+
+        for penyewaan in self.__penyewaan.values():
+            print(
+                f"{penyewaan} | Total: "
+                f"{Tagihan.format_rupiah(penyewaan.total_pembayaran)}"
+            )
+
         print("======================================")
+
+
+# Alias sementara agar kode lama tetap kompatibel.
+RentalManager = PengelolaRental
+
+PengelolaRental.add_vehicle = PengelolaRental.daftarkan_kendaraan
+PengelolaRental.find_vehicle = PengelolaRental.cari_kendaraan
+PengelolaRental.rent_vehicle = PengelolaRental.lakukan_penyewaan
+PengelolaRental.return_vehicle = PengelolaRental.kembalikan_kendaraan
+PengelolaRental.show_vehicles = PengelolaRental.tampilkan_daftar_kendaraan
+PengelolaRental.show_transactions = PengelolaRental.tampilkan_daftar_transaksi
