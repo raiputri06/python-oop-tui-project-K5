@@ -1,15 +1,23 @@
-#Program utama simulasi rental kendaraan dengan exception handling.
+# Program utama simulasi rental kendaraan dengan exception handling.
 
-from car import Car
-from customer import Customer
-from invoice import Invoice
-from motorcycle import Motorcycle
+from rentify.models import (
+    Mobil as Car,
+    Motor as Motorcycle,
+    Van,
+    Kendaraan as Vehicle,
+    Pelanggan as Customer,
+    Tagihan as Invoice,
+)
+
+from rentify.exceptions.kesalahan import (
+    KesalahanRental as RentalError,
+    DataTidakValidError as InvalidDataError,
+    KendaraanTidakDitemukanError as VehicleNotFoundError,
+    KendaraanTidakTersediaError as VehicleUnavailableError,
+    StatusPenyewaanError as RentalStateError,
+)
+
 from rental_manager import RentalManager
-from van import Van
-from vehicle import Vehicle
-# [BARU] Import custom exception dari errors.py.
-from errors import (RentalError, InvalidDataError, VehicleNotFoundError,
-                    VehicleUnavailableError, RentalStateError)
 
 
 # [BARU] raise ... from: mengubah ValueError bawaan Python menjadi InvalidDataError,
