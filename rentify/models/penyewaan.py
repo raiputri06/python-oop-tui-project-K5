@@ -42,10 +42,21 @@ class Penyewaan:
     @property
     def aktif(self): return self.__status == self.STATUS_AKTIF
 
+# TAMBAHKAN METHOD INI
+    def atur_tagihan(self, tagihan):
+        if not isinstance(tagihan, Tagihan):
+            raise DataTidakValidError(
+                "tagihan", tagihan, "Objek tagihan tidak valid."
+         )
+        self.__tagihan = tagihan
+
     def mulai(self):
         if not self.aktif:
-            raise StatusPenyewaanError(self.id_penyewaan, self.status,
-                f"Penyewaan {self.id_penyewaan} tidak dapat dimulai karena statusnya bukan Aktif.")
+            raise StatusPenyewaanError(
+                self.id_penyewaan,
+                self.status,
+                f"Penyewaan {self.id_penyewaan} tidak dapat dimulai karena statusnya bukan Aktif."
+            )
         self.__kendaraan.tandai_disewa()
 
     def kembalikan(self):
