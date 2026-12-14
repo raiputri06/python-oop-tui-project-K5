@@ -3,7 +3,7 @@ import sqlite3
 from pathlib import Path
 
 
-# Menentukan lokasi file database di folder utama UAS
+# Menentukan lokasi database di folder utama UAS
 BASE_DIR = Path(__file__).resolve().parents[2]
 DATABASE_PATH = BASE_DIR / "rentify.db"
 
@@ -18,13 +18,8 @@ class KoneksiDatabase:
     def buat_koneksi(self):
         """Membuka koneksi ke database SQLite."""
         conn = sqlite3.connect(self.database_path)
-
-        # Mengaktifkan akses kolom menggunakan nama kolom
         conn.row_factory = sqlite3.Row
-
-        # Mengaktifkan foreign key
         conn.execute("PRAGMA foreign_keys = ON")
-
         return conn
 
     def inisialisasi_database(self):
@@ -67,7 +62,8 @@ class KoneksiDatabase:
                         tanggal_pengembalian TEXT,
                         lama_sewa INTEGER NOT NULL CHECK (lama_sewa > 0),
                         biaya_sewa INTEGER NOT NULL CHECK (biaya_sewa >= 0),
-                        biaya_asuransi INTEGER NOT NULL DEFAULT 0,
+                        biaya_asuransi INTEGER NOT NULL DEFAULT 0
+                            CHECK (biaya_asuransi >= 0),
                         total_biaya INTEGER NOT NULL CHECK (total_biaya >= 0),
                         status TEXT NOT NULL DEFAULT 'Aktif'
                             CHECK (status IN ('Aktif', 'Selesai')),
@@ -81,9 +77,8 @@ class KoneksiDatabase:
                 """)
 
         finally:
-            # Menutup koneksi setelah proses selesai
             conn.close()
 
 
-# Membuat objek database yang bisa digunakan aplikasi
+# Membuat objek database
 database = KoneksiDatabase()
