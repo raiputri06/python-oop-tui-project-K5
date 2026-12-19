@@ -1,114 +1,147 @@
 from rich.console import Console
-from rich.table import Table
+from rich.markup import escape
 from rich.panel import Panel
-from rich.prompt import Prompt, IntPrompt, Confirm
+from rich.prompt import Confirm, FloatPrompt, IntPrompt, Prompt
+from rich.table import Table
+
 from ..exceptions import KesalahanRental
+from ..models import Mobil, Motor, Van
 
 console = Console()
+
+
+def format_rupiah(nilai):
+    return f"Rp{nilai:,.0f}".replace(",", ".")
 
 
 class KendaraanView:
     def __init__(self, service):
         self.service = service
 
-    def tampilkan_kendaraan(self):
-        kendaraan_list = self.service.daftar_kendaraan()
+    def _info(self, pesan):
+        console.print(Panel(pesan, title="Info", border_style="yellow", expand=False))
+
+    def _minta_detail(self, jenis):
+        if jenis == "mobil":
+            return IntPrompt.ask("Jumlah kursi")
+        if jenis == "motor":
+            return Prompt.ask("Jenis motor (contoh: matic/sport)")
+        return IntPrompt.ask("Kapasitas penumpang")
+
+    def _minta_detail_ubah(self, kendaraan):
+        if isinstance(kendaraan, Mobil):
+            return IntPrompt.ask("Jumlah kursi baru", default=kendaraan.jumlah_kursi)
+        if isinstance(kendaraan, Motor):
+            return Prompt.ask("Jenis motor baru", default=kendaraan.jenis_motor)
+        if isinstance(kendaraan, Van):
+            return IntPrompt.ask(
+                "Kapasitas penumpang baru", default=kendaraan.kapasitas_penumpang
+            )
+        return None
+
+    def tampilkan_daftar(self):
+        daftar = self.service.daftar_kendaraan()
+
+        if not daftar:
+            self._info("Belum ada data kendaraan.")
+            return
 
         table = Table(title="Daftar Kendaraan")
         table.add_column("Nomor Polisi")
+        table.add_column("Jenis")
         table.add_column("Merek")
-        table.add_column("Tarif/Hari")
+        table.add_column("Tarif/Hari", justify="right")
         table.add_column("Status")
 
-        for kendaraan in kendaraan_list:
-            status = "Tersedia" if kendaraan.tersedia else "Disewa"
+        for kendaraan in daftar:
+            status = "[green]Tersedia[/]" if kendaraan.tersedia else "[yellow]Disewa[/]"
             table.add_row(
-                kendaraan.nomor_polisi,
-                kendaraan.merek,
-                str(kendaraan.tarif_harian),
-                status
+                escape(kendaraan.nomor_polisi),
+                type(kendaraan).__name__,
+                escape(kendaraan.merek),
+                format_rupiah(kendaraan.tarif_harian),
+                status,
             )
 
         console.print(table)
 
     def tambah_kendaraan(self):
-        jenis = Prompt.ask("Jenis kendaraan", choices=["Mobil", "Motor", "Van"])
-        nomor_polisi = Prompt.ask("Nomor polisi (contoh: DK 1234 AB)")
+        jenis = Prompt.ask(
+            "Jenis kendaraan",
+            choices=["mobil", "motor", "van"],
+            case_sensitive=False,
+        ).lower()
+        nomor_polisi = Prompt.ask("Nomor polisi")
         merek = Prompt.ask("Merek")
-        tarif_harian = IntPrompt.ask("Tarif harian (Rp)")
-
-        if jenis == "Mobil":
-            detail = IntPrompt.ask("Jumlah kursi")
-        elif jenis == "Motor":
-            detail = Prompt.ask("Jenis motor (contoh: Matic)")
-        else:
-            detail = IntPrompt.ask("Kapasitas penumpang")
+        tarif_harian = FloatPrompt.ask("Tarif harian (Rp)")
+        detail = self._minta_detail(jenis)
 
         self.service.tambah_kendaraan(jenis, nomor_polisi, merek, tarif_harian, detail)
-        console.print(Panel("Kendaraan berhasil ditambahkan", border_style="green"))
+        console.print(
+            Panel("Kendaraan berhasil ditambahkan.", title="Berhasil",
+                  border_style="green", expand=False)
+        )
 
     def hapus_kendaraan(self):
-        nomor_polisi = Prompt.ask("Nomor polisi kendaraan yang dihapus")
-        kendaraan = self.service.cari_kendaraan(nomor_polisi.strip().upper())
+        self.tampilkan_daftar()
+        nomor_polisi = Prompt.ask("Nomor polisi yang dihapus")
 
-        if kendaraan is None:
-            console.print(Panel("Kendaraan tidak ditemukan", title="Gagal", border_style="red"))
+        if not Confirm.ask(f"Yakin hapus {escape(nomor_polisi.upper())}?", default=False):
+            self._info("Penghapusan dibatalkan.")
             return
 
-        console.print(f"Kendaraan: {kendaraan.merek} ({kendaraan.nomor_polisi})")
-
-        if not Confirm.ask("Yakin ingin menghapus kendaraan ini?", default=False):
-            console.print(Panel("Penghapusan dibatalkan", border_style="yellow"))
-            return
-
-        self.service.hapus_kendaraan(kendaraan.nomor_polisi)
-        console.print(Panel("Kendaraan berhasil dihapus", border_style="green"))
+        self.service.hapus_kendaraan(nomor_polisi)
+        console.print(
+            Panel("Kendaraan berhasil dihapus.", title="Berhasil",
+                  border_style="green", expand=False)
+        )
 
     def ubah_kendaraan(self):
-        nomor_polisi = Prompt.ask("Nomor polisi kendaraan yang diubah")
+        self.tampilkan_daftar()
+        nomor_polisi = Prompt.ask("Nomor polisi yang diubah")
         kendaraan = self.service.cari_kendaraan(nomor_polisi.strip().upper())
 
         if kendaraan is None:
-            console.print(Panel("Kendaraan tidak ditemukan", title="Gagal", border_style="red"))
+            self._info("Kendaraan tidak ditemukan.")
             return
 
-        console.print(f"Kendaraan: {kendaraan.merek} ({kendaraan.nomor_polisi})")
-        console.print("Tekan Enter untuk mempertahankan nilai saat ini.")
+        merek = Prompt.ask("Merek baru", default=kendaraan.merek)
+        tarif_harian = FloatPrompt.ask("Tarif harian baru (Rp)", default=float(kendaraan.tarif_harian))
+        detail = self._minta_detail_ubah(kendaraan)
 
-        merek = Prompt.ask("Merek", default=kendaraan.merek)
-        tarif_harian = IntPrompt.ask("Tarif harian (Rp)", default=kendaraan.tarif_harian)
-
-        jenis = type(kendaraan).__name__
-        if jenis == "Mobil":
-            detail = IntPrompt.ask("Jumlah kursi", default=kendaraan.jumlah_kursi)
-        elif jenis == "Motor":
-            detail = Prompt.ask("Jenis motor", default=kendaraan.jenis_motor)
-        else:
-            detail = IntPrompt.ask("Kapasitas penumpang", default=kendaraan.kapasitas_penumpang)
-
-        self.service.ubah_kendaraan(kendaraan.nomor_polisi, merek, tarif_harian, detail)
-        console.print(Panel("Kendaraan berhasil diubah", border_style="green"))
+        self.service.ubah_kendaraan(nomor_polisi, merek, tarif_harian, detail)
+        console.print(
+            Panel("Kendaraan berhasil diubah.", title="Berhasil",
+                  border_style="green", expand=False)
+        )
 
     def menu(self):
         while True:
-            console.print(Panel("MENU KENDARAAN"))
-            console.print("1. Tampilkan Kendaraan")
-            console.print("2. Tambah Kendaraan")
-            console.print("3. Hapus Kendaraan")
-            console.print("4. Ubah Kendaraan")
-            console.print("0. Kembali")
-            pilihan = Prompt.ask("Pilih menu", choices=["1", "2", "3", "4", "0"])
-            
+            console.print(
+                Panel(
+                    "1. Tampilkan Kendaraan\n2. Tambah Kendaraan\n"
+                    "3. Hapus Kendaraan\n4. Ubah Kendaraan\n0. Kembali",
+                    title="MENU KENDARAAN",
+                    expand=False,
+                )
+            )
+            pilihan = Prompt.ask(
+                "Pilih menu", choices=["1", "2", "3", "4", "0"], default="0"
+            ).strip()
+
             try:
+                if pilihan == "0":
+                    break
                 if pilihan == "1":
-                     self.tampilkan_kendaraan()
+                    self.tampilkan_daftar()
                 elif pilihan == "2":
-                     self.tambah_kendaraan()
+                    self.tambah_kendaraan()
                 elif pilihan == "3":
                     self.hapus_kendaraan()
                 elif pilihan == "4":
                     self.ubah_kendaraan()
-                elif pilihan == "0":
-                   break
             except KesalahanRental as error:
-                 console.print(Panel(str(error), title="Gagal", border_style="red"))
+                console.print(
+                    Panel(escape(str(error)), title="Gagal",
+                          border_style="red", expand=False)
+                )
