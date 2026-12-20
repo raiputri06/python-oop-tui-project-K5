@@ -1,7 +1,8 @@
+import sqlite3
+
 from ..repositories.pelanggan_repository import PelangganRepository
 from ..models.pelanggan import Pelanggan
-from ..exceptions.kesalahan import DataTidakValidError
-
+from ..exceptions.kesalahan import DataTidakValidError, KesalahanRental
 
 class PelangganService:
     """Mengatur proses bisnis pelanggan Rentify."""
@@ -9,25 +10,48 @@ class PelangganService:
     def __init__(self):
         self.repository = PelangganRepository()
 
-    def tambah_pelanggan(self, pelanggan):
-        """Menambahkan pelanggan baru."""
+    def tambah_pelanggan(self, nama, nomor_telepon):
+        """Menambahkan pelanggan baru dengan ID otomatis."""
 
-        if not isinstance(pelanggan, Pelanggan):
-            raise DataTidakValidError(
-                "pelanggan", pelanggan,
-                "Objek pelanggan tidak valid."
-            )
+        id_pelanggan = self._buat_id_baru()
+        nomor_telepon = nomor_telepon.replace(" ", "").replace("-", "")
 
-        if self.repository.cari(pelanggan.id_pelanggan):
-            raise DataTidakValidError(
-                "id_pelanggan",
-                pelanggan.id_pelanggan,
-                "ID pelanggan sudah terdaftar."
-            )
+        # Model memvalidasi ID, nama, dan nomor telepon
+        pelanggan = Pelanggan(id_pelanggan, nama, nomor_telepon)
 
         return self.repository.tambah(pelanggan)
 
-    def daftar_pelanggan(self):
+    def _buat_id_baru(self):
+        """Membuat ID berurutan: P001, P002, dan seterusnya."""
+
+        angka = []
+
+        for pelanggan in self.repository.semua():
+            id_lama = pelanggan.id_pelanggan
+            if id_lama.startswith("P") and id_lama[1:].isdigit():
+                angka.append(int(id_lama[1:]))
+
+        return f"P{max(angka, default=0) + 1:03d}"
+        
+    def cari_nama(self, kata_kunci):
+        """Mencari pelanggan berdasarkan nama atau ID."""
+
+        kata = kata_kunci.strip().lower()
+
+        if not kata:
+            raise DataTidakValidError(
+                "kata_kunci", kata_kunci,
+                "Kata kunci pencarian tidak boleh kosong."
+            )
+
+        return [
+            pelanggan
+            for pelanggan in self.repository.semua()
+            if kata in pelanggan.nama.lower()
+            or kata in pelanggan.id_pelanggan.lower()
+        ]
+
+    def daftar_pelanggan(self):       
         """Menampilkan seluruh pelanggan."""
         return self.repository.semua()
 
@@ -45,22 +69,25 @@ class PelangganService:
 
         return pelanggan
 
-    def ubah_pelanggan(self, pelanggan):
+    def ubah_pelanggan(self, id_pelanggan, nama, nomor_telepon):
         """Mengubah data pelanggan."""
 
-        if not isinstance(pelanggan, Pelanggan):
-            raise DataTidakValidError(
-                "pelanggan", pelanggan,
-                "Objek pelanggan tidak valid."
-            )
+        pelanggan = self.cari_pelanggan(id_pelanggan)
 
-        self.cari_pelanggan(pelanggan.id_pelanggan)
+        pelanggan.nama = nama
+        pelanggan.nomor_telepon = nomor_telepon.replace(" ", "").replace("-", "")
 
         return self.repository.ubah(pelanggan)
-
+        
     def hapus_pelanggan(self, id_pelanggan):
         """Menghapus pelanggan berdasarkan ID."""
 
         self.cari_pelanggan(id_pelanggan)
 
-        return self.repository.hapus(id_pelanggan)
+        try:
+            return self.repository.hapus(id_pelanggan)
+        except sqlite3.IntegrityError as error:
+            raise KesalahanRental(
+                f"Pelanggan {id_pelanggan} tidak dapat dihapus karena "
+                "sudah memiliki riwayat penyewaan."
+            ) from error
