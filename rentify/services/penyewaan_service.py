@@ -1,3 +1,4 @@
+import sqlite3
 from ..exceptions.kesalahan import (
     DataTidakValidError,
     KendaraanTidakDitemukanError,
@@ -120,6 +121,12 @@ class PenyewaanService:
                 kendaraan.nomor_polisi, str(error)
             ) from error
 
+        except sqlite3.Error as error:
+            raise KesalahanRental(
+                "Terjadi kesalahan database saat membuat penyewaan."
+            ) from error
+   
+
     def kembalikan_kendaraan(self, id_penyewaan, hari_terlambat=0, denda_per_hari=50000):
         penyewaan = self.cari_penyewaan(id_penyewaan)
 
@@ -128,9 +135,15 @@ class PenyewaanService:
 
         try:
             self.repository.ubah_status(penyewaan.id_penyewaan, "Selesai")
+
         except ValueError as error:
             raise KesalahanRental(
                 f"Pengembalian {penyewaan.id_penyewaan} gagal: {error}"
+            ) from error
+
+        except sqlite3.Error as error:
+            raise KesalahanRental(
+                "Terjadi kesalahan database saat mengembalikan kendaraan."
             ) from error
 
         denda = max(0, hari_terlambat) * denda_per_hari
