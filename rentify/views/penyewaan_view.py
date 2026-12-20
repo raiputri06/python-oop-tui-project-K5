@@ -1,14 +1,93 @@
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.prompt import Confirm, IntPrompt, Prompt
 from rich.table import Table
 
+from ..exceptions import KesalahanRental
+from ..models.tagihan import Tagihan
+
 console = Console()
+
+
+def rupiah(nilai):
+    return Tagihan.format_rupiah(nilai)
 
 
 class PenyewaanView:
     def __init__(self, service):
         self.service = service
+
+    # ---------- komponen tampilan ----------
+
+    def _info(self, pesan):
+        console.print(Panel(pesan, title="Info", border_style="yellow", expand=False))
+
+    def _tabel_kendaraan_tersedia(self, daftar):
+        table = Table(title="Kendaraan Tersedia")
+        table.add_column("Nomor Polisi")
+        table.add_column("Jenis")
+        table.add_column("Merek")
+        table.add_column("Tarif/Hari", justify="right")
+        table.add_column("Asuransi")
+
+        for kendaraan in daftar:
+            table.add_row(
+                escape(kendaraan.nomor_polisi),
+                type(kendaraan).__name__,
+                escape(kendaraan.merek),
+                rupiah(kendaraan.tarif_harian),
+                "Tersedia" if self.service.punya_asuransi(kendaraan) else "-"
+            )
+
+        return table
+
+    def _tabel_pelanggan(self, daftar):
+        table = Table(title="Daftar Pelanggan")
+        table.add_column("ID")
+        table.add_column("Nama")
+        table.add_column("Nomor Telepon")
+
+        for pelanggan in daftar:
+            table.add_row(
+                escape(pelanggan.id_pelanggan),
+                escape(pelanggan.nama),
+                escape(pelanggan.nomor_telepon)
+            )
+
+        return table
+
+    def _tabel_penyewaan(self, daftar, judul):
+        table = Table(title=judul)
+        table.add_column("ID", style="cyan")
+        table.add_column("Pelanggan")
+        table.add_column("Kendaraan")
+        table.add_column("Lama (Hari)", justify="right")
+        table.add_column("Total Biaya", justify="right")
+        table.add_column("Status")
+
+        for p in daftar:
+            warna = "yellow" if p.aktif else "green"
+            table.add_row(
+                escape(p.id_penyewaan),
+                escape(p.pelanggan.nama),
+                escape(f"{p.kendaraan.merek} ({p.kendaraan.nomor_polisi})"),
+                str(p.lama_sewa),
+                rupiah(p.total_pembayaran),
+                f"[{warna}]{p.status}[/]"
+            )
+
+        return table
+
+    def _panel_tagihan(self, tagihan, judul):
+        isi = (
+            f"Biaya sewa     : {rupiah(tagihan.biaya_sewa)}\n"
+            f"Biaya asuransi : {rupiah(tagihan.biaya_asuransi)}\n"
+            f"Total bayar    : {rupiah(tagihan.total_pembayaran)}"
+        )
+        return Panel(isi, title=judul, border_style="green", expand=False)
+
+    # ---------- menu ----------
 
     def menu(self):
         while True:
@@ -20,92 +99,122 @@ class PenyewaanView:
                 )
             )
             pilihan = Prompt.ask("Pilih menu", choices=["1", "2", "3", "0"], default="0").strip()
-            if pilihan == "0":
-                break
-            if pilihan == "1":
-                self._tampilkan_daftar()
-            elif pilihan == "2":
-                self._buat_penyewaan()
-            elif pilihan == "3":
-                self._kembalikan_kendaraan()
+
+            try:
+                if pilihan == "0":
+                    break
+                if pilihan == "1":
+                    self._tampilkan_daftar()
+                elif pilihan == "2":
+                    self._buat_penyewaan()
+                elif pilihan == "3":
+                    self._kembalikan_kendaraan()
+            except KesalahanRental as error:
+                console.print(
+                    Panel(escape(str(error)), title="Gagal", border_style="red", expand=False)
+                )
+
+    # ---------- fitur ----------
 
     def _tampilkan_daftar(self):
-        data = self.service.daftar_penyewaan() if hasattr(self.service, "daftar_penyewaan") else []
+        data = self.service.daftar_penyewaan()
+
         if not data:
-            console.print(Panel("Belum ada data penyewaan.", title="Info", expand=False))
+            self._info("Belum ada data penyewaan.")
             return
 
-        table = Table(title="Daftar Penyewaan")
-        table.add_column("ID", style="cyan")
-        table.add_column("Pelanggan")
-        table.add_column("No. Polisi")
-        table.add_column("Lama (Hari)", justify="right")
-        table.add_column("Total Biaya", justify="right")
-        table.add_column("Status")
-
-        for item in data:
-            if isinstance(item, dict):
-                id_sewa = str(item.get("id_penyewaan", item.get("id", "-")))
-                id_plg = str(item.get("id_pelanggan", "-"))
-                plat = str(item.get("nomor_polisi", "-"))
-                lama = str(item.get("lama_hari", "-"))
-                biaya = str(item.get("total_biaya", "-"))
-                status = str(item.get("status", "-"))
-            else:
-                id_sewa = str(getattr(item, "id_penyewaan", getattr(item, "id", "-")))
-                id_plg = str(getattr(item, "id_pelanggan", "-"))
-                plat = str(getattr(item, "nomor_polisi", "-"))
-                lama = str(getattr(item, "lama_hari", "-"))
-                biaya = str(getattr(item, "total_biaya", "-"))
-                status = str(getattr(item, "status", "-"))
-
-            table.add_row(id_sewa, id_plg, plat, lama, biaya, status)
-
-        console.print(table)
+        console.print(self._tabel_penyewaan(data, "Daftar Penyewaan"))
 
     def _buat_penyewaan(self):
-        id_pelanggan = Prompt.ask("ID pelanggan").strip()
-        nomor_polisi = Prompt.ask("Nomor polisi").strip()
-        lama_hari = IntPrompt.ask("Lama sewa (hari)")
-        pakai_asuransi = Confirm.ask("Pakai asuransi?", default=False)
+        kendaraan_tersedia = self.service.daftar_kendaraan_tersedia()
 
-        try:
-            hasil = self.service.buat_penyewaan(
-                id_pelanggan=id_pelanggan,
-                nomor_polisi=nomor_polisi,
-                lama_hari=lama_hari,
-                pakai_asuransi=pakai_asuransi,
+        if not kendaraan_tersedia:
+            self._info("Tidak ada kendaraan yang tersedia untuk disewa.")
+            return
+
+        pelanggan_list = self.service.daftar_pelanggan()
+
+        if not pelanggan_list:
+            self._info("Belum ada pelanggan. Tambahkan pelanggan terlebih dahulu.")
+            return
+
+        console.print(self._tabel_kendaraan_tersedia(kendaraan_tersedia))
+        nomor_polisi = Prompt.ask("Nomor polisi kendaraan yang disewa")
+        kendaraan = self.service.cari_kendaraan_tersedia(nomor_polisi)
+
+        console.print(self._tabel_pelanggan(pelanggan_list))
+        id_pelanggan = Prompt.ask("ID pelanggan")
+        pelanggan = self.service.cari_pelanggan(id_pelanggan)
+
+        lama_hari = IntPrompt.ask("Lama sewa (hari)")
+
+        pakai_asuransi = False
+        if self.service.punya_asuransi(kendaraan):
+            pakai_asuransi = Confirm.ask("Pakai asuransi?", default=False)
+
+        tagihan = self.service.hitung_tagihan(kendaraan, lama_hari, pakai_asuransi)
+
+        console.print(
+            f"Penyewa  : {escape(pelanggan.nama)}\n"
+            f"Kendaraan: {escape(kendaraan.merek)} ({escape(kendaraan.nomor_polisi)})"
+        )
+        console.print(self._panel_tagihan(tagihan, "Estimasi Tagihan"))
+
+        if not Confirm.ask("Proses penyewaan ini?", default=True):
+            self._info("Penyewaan dibatalkan.")
+            return
+
+        penyewaan = self.service.buat_penyewaan(
+            pelanggan.id_pelanggan,
+            kendaraan.nomor_polisi,
+            lama_hari,
+            pakai_asuransi,
+        )
+
+        console.print(
+            Panel(
+                f"Penyewaan berhasil dibuat ({penyewaan.id_penyewaan}).",
+                title="Berhasil",
+                border_style="green",
+                expand=False,
             )
-            id_baru = (
-                hasil.get("id_penyewaan", hasil.get("id", hasil))
-                if isinstance(hasil, dict)
-                else getattr(hasil, "id_penyewaan", hasil)
-            )
-            console.print(
-                Panel(f"Penyewaan berhasil dibuat ({id_baru}).", title="Berhasil", expand=False)
-            )
-        except Exception as exc:
-            console.print(Panel(str(exc), title="Gagal", expand=False))
+        )
 
     def _kembalikan_kendaraan(self):
-        id_penyewaan = Prompt.ask("ID penyewaan").strip()
-        hari_terlambat = IntPrompt.ask("Hari terlambat", default=0)
-        denda_per_hari = IntPrompt.ask("Denda per hari", default=50000)
+        aktif = self.service.daftar_aktif()
 
-        try:
-            hasil = self.service.kembalikan_kendaraan(
-                id_penyewaan=id_penyewaan,
-                hari_terlambat=hari_terlambat,
-                denda_per_hari=denda_per_hari,
+        if not aktif:
+            self._info("Tidak ada penyewaan aktif yang perlu dikembalikan.")
+            return
+
+        console.print(self._tabel_penyewaan(aktif, "Penyewaan Aktif"))
+        id_penyewaan = Prompt.ask("ID penyewaan yang dikembalikan")
+        penyewaan = self.service.cari_penyewaan(id_penyewaan)
+
+        if not penyewaan.aktif:
+            self._info(f"Penyewaan {penyewaan.id_penyewaan} sudah selesai.")
+            return
+
+        console.print(self._panel_tagihan(penyewaan.tagihan, "Tagihan Penyewaan"))
+
+        hari_terlambat = IntPrompt.ask("Hari terlambat", default=0)
+        denda_per_hari = 50000
+        if hari_terlambat > 0:
+            denda_per_hari = IntPrompt.ask("Denda per hari (Rp)", default=50000)
+
+        hasil = self.service.kembalikan_kendaraan(
+            penyewaan.id_penyewaan,
+            hari_terlambat,
+            denda_per_hari,
+        )
+
+        console.print(
+            Panel(
+                f"Kendaraan dikembalikan.\n"
+                f"Denda         : {rupiah(hasil['denda'])}\n"
+                f"Tagihan akhir : {rupiah(hasil['tagihan_akhir'])}",
+                title="Berhasil",
+                border_style="green",
+                expand=False,
             )
-            denda = hasil.get("denda", 0) if isinstance(hasil, dict) else 0
-            tagihan = hasil.get("tagihan_akhir", 0) if isinstance(hasil, dict) else 0
-            console.print(
-                Panel(
-                    f"Kendaraan dikembalikan.\nDenda: {denda}\nTagihan akhir: {tagihan}",
-                    title="Berhasil",
-                    expand=False,
-                )
-            )
-        except Exception as exc:
-            console.print(Panel(str(exc), title="Gagal", expand=False))
+        )

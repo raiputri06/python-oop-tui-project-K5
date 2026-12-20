@@ -2,10 +2,12 @@ from ..exceptions.kesalahan import (
     DataTidakValidError,
     KendaraanTidakDitemukanError,
     KendaraanTidakTersediaError,
+    KesalahanRental,
     PenyewaanTidakDitemukanError,
-    StatusPenyewaanError,
 )
+from ..models.asuransi_mixin import AsuransiMixin
 from ..models.penyewaan import Penyewaan
+from ..models.tagihan import Tagihan
 from ..repositories.kendaraan_repository import KendaraanRepository
 from ..repositories.pelanggan_repository import PelangganRepository
 from ..repositories.penyewaan_repository import PenyewaanRepository
@@ -19,65 +21,122 @@ class PenyewaanService:
         self.kendaraan_repo = KendaraanRepository()
         self.pelanggan_repo = PelangganRepository()
 
+    # ---------- membaca data ----------
+
     def daftar_penyewaan(self):
         return self.repository.semua()
 
+    def daftar_aktif(self):
+        return [p for p in self.repository.semua() if p.aktif]
+
+    def daftar_kendaraan_tersedia(self):
+        return [k for k in self.kendaraan_repo.semua() if k.tersedia]
+
+    def daftar_pelanggan(self):
+        return self.pelanggan_repo.semua()
+
     def cari_penyewaan(self, id_penyewaan):
-        data = self.repository.cari(id_penyewaan)
+        id_bersih = id_penyewaan.strip().upper()
+        data = self.repository.cari(id_bersih)
+
         if data is None:
-            raise PenyewaanTidakDitemukanError(id_penyewaan)
+            raise PenyewaanTidakDitemukanError(id_bersih)
+
         return data
 
-    def buat_penyewaan(self, id_pelanggan, nomor_polisi, lama_hari, pakai_asuransi=False):
-        if lama_hari <= 0:
-            raise DataTidakValidError("lama_hari", lama_hari, "Lama sewa harus lebih dari 0.")
+    def cari_pelanggan(self, id_pelanggan):
+        id_bersih = id_pelanggan.strip().upper()
+        pelanggan = self.pelanggan_repo.cari(id_bersih)
 
-        pelanggan = self.pelanggan_repo.cari(id_pelanggan.strip().upper())
         if pelanggan is None:
-            raise DataTidakValidError("id_pelanggan", id_pelanggan, "Pelanggan tidak ditemukan.")
+            raise DataTidakValidError(
+                "id_pelanggan", id_pelanggan, "Pelanggan tidak ditemukan."
+            )
 
+        return pelanggan
+
+    def cari_kendaraan_tersedia(self, nomor_polisi):
         plat = nomor_polisi.strip().upper()
         kendaraan = self.kendaraan_repo.cari(plat)
+
         if kendaraan is None:
             raise KendaraanTidakDitemukanError(plat)
+
         if not kendaraan.tersedia:
             raise KendaraanTidakTersediaError(plat, f"Kendaraan {plat} sedang disewa.")
 
-        biaya_dasar = kendaraan.tarif_harian * lama_hari
-        biaya_asuransi = (
-            kendaraan.hitung_asuransi(lama_hari)
-            if pakai_asuransi and hasattr(kendaraan, "hitung_asuransi")
-            else 0
-        )
-        total_biaya = biaya_dasar + biaya_asuransi
+        return kendaraan
 
-        transaksi = Penyewaan(
-            id_pelanggan=pelanggan.id_pelanggan,
-            nomor_polisi=plat,
-            lama_hari=lama_hari,
-            total_biaya=total_biaya,
-            status="Aktif",
-        )
-        kendaraan.tersedia = False
-        self.kendaraan_repo.ubah(kendaraan)
-        return self.repository.tambah(transaksi)
+    # ---------- perhitungan biaya ----------
+
+    def punya_asuransi(self, kendaraan):
+        """Hanya kendaraan yang memakai AsuransiMixin (Mobil dan Van) bisa diasuransikan."""
+        return isinstance(kendaraan, AsuransiMixin)
+
+    def hitung_tagihan(self, kendaraan, lama_hari, pakai_asuransi=False):
+        """Menghitung biaya sewa dan asuransi (jika dipilih dan berlaku)."""
+
+        if lama_hari <= 0:
+            raise DataTidakValidError(
+                "lama_hari", lama_hari, "Lama sewa harus lebih dari 0 hari."
+            )
+
+        biaya_sewa = kendaraan.tarif_harian * lama_hari
+        biaya_asuransi = 0
+
+        if pakai_asuransi and self.punya_asuransi(kendaraan):
+            biaya_asuransi = kendaraan.hitung_biaya_asuransi(lama_hari)
+
+        return Tagihan(biaya_sewa, biaya_asuransi)
+
+    def _buat_id_baru(self):
+        """Membuat ID berurutan: R001, R002, dan seterusnya."""
+
+        angka = []
+
+        for penyewaan in self.repository.semua():
+            id_lama = penyewaan.id_penyewaan
+            if id_lama.startswith("R") and id_lama[1:].isdigit():
+                angka.append(int(id_lama[1:]))
+
+        return f"R{max(angka, default=0) + 1:03d}"
+
+    # ---------- proses penyewaan ----------
+
+    def buat_penyewaan(self, id_pelanggan, nomor_polisi, lama_hari, pakai_asuransi=False):
+        pelanggan = self.cari_pelanggan(id_pelanggan)
+        kendaraan = self.cari_kendaraan_tersedia(nomor_polisi)
+        tagihan = self.hitung_tagihan(kendaraan, lama_hari, pakai_asuransi)
+
+        # Model Penyewaan menerima objek Pelanggan dan objek Kendaraan.
+        penyewaan = Penyewaan(self._buat_id_baru(), pelanggan, kendaraan, lama_hari)
+        penyewaan.atur_tagihan(tagihan)
+        penyewaan.mulai()
+
+        try:
+            return self.repository.tambah(penyewaan)
+        except ValueError as error:
+            raise KendaraanTidakTersediaError(
+                kendaraan.nomor_polisi, str(error)
+            ) from error
 
     def kembalikan_kendaraan(self, id_penyewaan, hari_terlambat=0, denda_per_hari=50000):
-        transaksi = self.cari_penyewaan(id_penyewaan)
-        if transaksi.status == "Selesai":
-            raise StatusPenyewaanError(id_penyewaan, transaksi.status)
+        penyewaan = self.cari_penyewaan(id_penyewaan)
+
+        # Model melempar StatusPenyewaanError jika penyewaan sudah selesai.
+        penyewaan.kembalikan()
+
+        try:
+            self.repository.ubah_status(penyewaan.id_penyewaan, "Selesai")
+        except ValueError as error:
+            raise KesalahanRental(
+                f"Pengembalian {penyewaan.id_penyewaan} gagal: {error}"
+            ) from error
 
         denda = max(0, hari_terlambat) * denda_per_hari
-        tagihan_akhir = transaksi.total_biaya + denda
 
-        kendaraan = self.kendaraan_repo.cari(transaksi.nomor_polisi)
-        if kendaraan is not None:
-            kendaraan.tersedia = True
-            self.kendaraan_repo.ubah(kendaraan)
-
-        self.repository.ubah_status(id_penyewaan, "Selesai")
         return {
-            "transaksi": transaksi,
+            "transaksi": penyewaan,
             "denda": denda,
-            "tagihan_akhir": tagihan_akhir,
+            "tagihan_akhir": penyewaan.total_pembayaran + denda,
         }
