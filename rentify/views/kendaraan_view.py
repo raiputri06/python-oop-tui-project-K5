@@ -73,10 +73,10 @@ class KendaraanView:
         ).lower()
         nomor_polisi = Prompt.ask("Nomor polisi")
         merek = Prompt.ask("Merek")
-        tarif_harian = FloatPrompt.ask("Tarif harian (Rp)")
+        tarif_harian = IntPrompt.ask("Tarif harian (Rp)")
         detail = self._minta_detail(jenis)
 
-        self.service.tambah_kendaraan(jenis, nomor_polisi, merek, tarif_harian, detail)
+        self.service.tambah_kendaraan(jenis.capitalize(), nomor_polisi, merek, tarif_harian, detail)
         console.print(
             Panel("Kendaraan berhasil ditambahkan.", title="Berhasil",
                   border_style="green", expand=False)
@@ -106,7 +106,7 @@ class KendaraanView:
             return
 
         merek = Prompt.ask("Merek baru", default=kendaraan.merek)
-        tarif_harian = FloatPrompt.ask("Tarif harian baru (Rp)", default=float(kendaraan.tarif_harian))
+        tarif_harian = IntPrompt.ask("Tarif harian baru (Rp)", default=int(kendaraan.tarif_harian))
         detail = self._minta_detail_ubah(kendaraan)
 
         self.service.ubah_kendaraan(nomor_polisi, merek, tarif_harian, detail)
