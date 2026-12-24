@@ -1,4 +1,6 @@
+
 import sqlite3
+
 from ..exceptions.kesalahan import (
     DataTidakValidError,
     KendaraanTidakDitemukanError,
@@ -28,10 +30,20 @@ class PenyewaanService:
         return self.repository.semua()
 
     def daftar_aktif(self):
-        return [p for p in self.repository.semua() if p.aktif]
+        return [
+            p for p in self.repository.semua()
+            if p.aktif
+        ]
 
     def daftar_kendaraan_tersedia(self):
-        return [k for k in self.kendaraan_repo.semua() if k.tersedia]
+        return [
+            k for k in self.kendaraan_repo.semua()
+            if k.tersedia
+        ]
+
+    def daftar_semua_kendaraan(self):
+        """Mengambil semua kendaraan beserta statusnya."""
+        return self.kendaraan_repo.semua()
 
     def daftar_pelanggan(self):
         return self.pelanggan_repo.semua()
@@ -51,7 +63,9 @@ class PenyewaanService:
 
         if pelanggan is None:
             raise DataTidakValidError(
-                "id_pelanggan", id_pelanggan, "Pelanggan tidak ditemukan."
+                "id_pelanggan",
+                id_pelanggan,
+                "Pelanggan tidak ditemukan."
             )
 
         return pelanggan
@@ -64,39 +78,47 @@ class PenyewaanService:
             raise KendaraanTidakDitemukanError(plat)
 
         if not kendaraan.tersedia:
-            raise KendaraanTidakTersediaError(plat, f"Kendaraan {plat} sedang disewa.")
+            raise KendaraanTidakTersediaError(
+                plat,
+                f"Kendaraan {plat} sedang disewa."
+            )
 
         return kendaraan
 
     # ---------- perhitungan biaya ----------
 
     def punya_asuransi(self, kendaraan):
-        """Hanya kendaraan yang memakai AsuransiMixin (Mobil dan Van) bisa diasuransikan."""
         return isinstance(kendaraan, AsuransiMixin)
 
-    def hitung_tagihan(self, kendaraan, lama_hari, pakai_asuransi=False):
-        """Menghitung biaya sewa dan asuransi (jika dipilih dan berlaku)."""
-
+    def hitung_tagihan(
+        self,
+        kendaraan,
+        lama_hari,
+        pakai_asuransi=False
+    ):
         if lama_hari <= 0:
             raise DataTidakValidError(
-                "lama_hari", lama_hari, "Lama sewa harus lebih dari 0 hari."
+                "lama_hari",
+                lama_hari,
+                "Lama sewa harus lebih dari 0 hari."
             )
 
         biaya_sewa = kendaraan.tarif_harian * lama_hari
         biaya_asuransi = 0
 
         if pakai_asuransi and self.punya_asuransi(kendaraan):
-            biaya_asuransi = kendaraan.hitung_biaya_asuransi(lama_hari)
+            biaya_asuransi = kendaraan.hitung_biaya_asuransi(
+                lama_hari
+            )
 
         return Tagihan(biaya_sewa, biaya_asuransi)
 
     def _buat_id_baru(self):
-        """Membuat ID berurutan: R001, R002, dan seterusnya."""
-
         angka = []
 
         for penyewaan in self.repository.semua():
             id_lama = penyewaan.id_penyewaan
+
             if id_lama.startswith("R") and id_lama[1:].isdigit():
                 angka.append(int(id_lama[1:]))
 
@@ -104,37 +126,60 @@ class PenyewaanService:
 
     # ---------- proses penyewaan ----------
 
-    def buat_penyewaan(self, id_pelanggan, nomor_polisi, lama_hari, pakai_asuransi=False):
+    def buat_penyewaan(
+        self,
+        id_pelanggan,
+        nomor_polisi,
+        lama_hari,
+        pakai_asuransi=False
+    ):
         pelanggan = self.cari_pelanggan(id_pelanggan)
         kendaraan = self.cari_kendaraan_tersedia(nomor_polisi)
-        tagihan = self.hitung_tagihan(kendaraan, lama_hari, pakai_asuransi)
 
-        # Model Penyewaan menerima objek Pelanggan dan objek Kendaraan.
-        penyewaan = Penyewaan(self._buat_id_baru(), pelanggan, kendaraan, lama_hari)
+        tagihan = self.hitung_tagihan(
+            kendaraan,
+            lama_hari,
+            pakai_asuransi
+        )
+
+        penyewaan = Penyewaan(
+            self._buat_id_baru(),
+            pelanggan,
+            kendaraan,
+            lama_hari
+        )
+
         penyewaan.atur_tagihan(tagihan)
         penyewaan.mulai()
 
         try:
             return self.repository.tambah(penyewaan)
+
         except ValueError as error:
             raise KendaraanTidakTersediaError(
-                kendaraan.nomor_polisi, str(error)
+                kendaraan.nomor_polisi,
+                str(error)
             ) from error
 
         except sqlite3.Error as error:
             raise KesalahanRental(
                 "Terjadi kesalahan database saat membuat penyewaan."
             ) from error
-   
 
-    def kembalikan_kendaraan(self, id_penyewaan, hari_terlambat=0, denda_per_hari=50000):
+    def kembalikan_kendaraan(
+        self,
+        id_penyewaan,
+        hari_terlambat=0,
+        denda_per_hari=50000
+    ):
         penyewaan = self.cari_penyewaan(id_penyewaan)
-
-        # Model melempar StatusPenyewaanError jika penyewaan sudah selesai.
         penyewaan.kembalikan()
 
         try:
-            self.repository.ubah_status(penyewaan.id_penyewaan, "Selesai")
+            self.repository.ubah_status(
+                penyewaan.id_penyewaan,
+                "Selesai"
+            )
 
         except ValueError as error:
             raise KesalahanRental(

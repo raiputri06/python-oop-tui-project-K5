@@ -1,3 +1,4 @@
+
 from ..exceptions import (
     DataTidakValidError,
     KendaraanTidakDitemukanError,
@@ -5,6 +6,7 @@ from ..exceptions import (
 )
 from ..models import Mobil, Motor, Van
 from ..repositories.kendaraan_repository import KendaraanRepository
+
 
 class KendaraanService:
 
@@ -17,11 +19,12 @@ class KendaraanService:
         # Aturan bisnis: plat tidak boleh kembar
         if self.repository.cari(nomor_polisi) is not None:
             raise DataTidakValidError(
-                "nomor_polisi", nomor_polisi,
+                "nomor_polisi",
+                nomor_polisi,
                 f"Nomor polisi {nomor_polisi} sudah terdaftar."
             )
 
-        # Service yang membuat objek model sesuai jenisnya
+        # Membuat objek model sesuai jenis kendaraan
         if jenis == "Mobil":
             kendaraan = Mobil(nomor_polisi, merek, tarif_harian, detail)
         elif jenis == "Motor":
@@ -30,15 +33,48 @@ class KendaraanService:
             kendaraan = Van(nomor_polisi, merek, tarif_harian, detail)
         else:
             raise DataTidakValidError(
-                "jenis", jenis, "Jenis harus Mobil, Motor, atau Van."
+                "jenis",
+                jenis,
+                "Jenis harus Mobil, Motor, atau Van."
             )
 
         return self.repository.tambah(kendaraan)
+
     def daftar_kendaraan(self):
         return self.repository.semua()
 
     def cari_kendaraan(self, nomor_polisi):
         return self.repository.cari(nomor_polisi)
+
+    # Pencarian kendaraan berdasarkan kata kunci
+    def cari_kendaraan_kata_kunci(self, kata_kunci):
+        kata = kata_kunci.strip().lower()
+
+        if not kata:
+            return []
+
+        hasil = []
+
+        for kendaraan in self.repository.semua():
+            nomor_polisi = kendaraan.nomor_polisi.lower()
+            merek = kendaraan.merek.lower()
+            jenis = type(kendaraan).__name__.lower()
+
+            status = (
+                "tersedia"
+                if kendaraan.tersedia
+                else "disewa"
+            )
+
+            if (
+                kata in nomor_polisi
+                or kata in merek
+                or kata in jenis
+                or kata in status
+            ):
+                hasil.append(kendaraan)
+
+        return hasil
 
     def ubah_kendaraan(self, nomor_polisi, merek, tarif_harian, detail):
         nomor_polisi = nomor_polisi.strip().upper()
@@ -79,4 +115,3 @@ class KendaraanService:
             )
 
         return self.repository.hapus(nomor_polisi)
-        

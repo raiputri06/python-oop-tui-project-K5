@@ -48,7 +48,11 @@ class KoneksiDatabase:
                     CREATE TABLE IF NOT EXISTS pelanggan (
                         id_pelanggan TEXT PRIMARY KEY,
                         nama TEXT NOT NULL,
-                        nomor_telepon TEXT NOT NULL
+                         nomor_telepon TEXT NOT NULL
+                            CHECK (
+                                length(nomor_telepon) = 13
+                                AND nomor_telepon NOT GLOB '*[^0-9]*'
+                            )
                     )
                 """)
 
