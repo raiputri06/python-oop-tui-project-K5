@@ -91,3 +91,18 @@ class PelangganService:
                 f"Pelanggan {id_pelanggan} tidak dapat dihapus karena "
                 "sudah memiliki riwayat penyewaan."
             ) from error
+
+        def validasi_nomor_telepon(self, nomor_telepon):
+            if not nomor_telepon.isdigit():
+                raise DataTidakValidError(
+                    "nomor_telepon",
+                    nomor_telepon,
+                    "Nomor telepon hanya boleh berisi angka."
+                )
+
+            if len(nomor_telepon) != 13:
+                raise DataTidakValidError(
+                    "nomor_telepon",
+                    nomor_telepon,
+                    "Nomor telepon harus tepat 13 angka."
+                )
