@@ -298,19 +298,19 @@ Tambahkan screenshot aktual aplikasi pada bagian ini sebelum repository dikumpul
 
 ### Pengelolaan kendaraan
 
-![Menu Kendaraan Rentify](docs/screenshots/menu-kendaraan.png)
+![Menu Kendaraan](docs/screenshots/menu-kendaraan.png)
 
 ### Pengelolaan pelanggan
 
-![Menu Pelanggan Rentify](docs/screenshots/menu-pelanggan.png)
+![Menu Pelanggan](docs/screenshots/menu-pelanggan.png)
 
 ### Proses penyewaan dan tagihan
 
-![Proses Penyewaan Rentify](docs/screenshots/penyewaan.png)
+![Penyewaan](docs/screenshots/penyewaan.png)
 
 ### Pengembalian kendaraan
 
-![Pengembalian Kendaraan Rentify](docs/screenshots/pengembalian.png)
+![Pengembalian Kendaraan](docs/screenshots/pengembalian.png)
 
 > Catatan: gambar pada bagian ini merupakan lokasi yang perlu diisi dengan screenshot hasil aplikasi yang sebenarnya. Pastikan file gambar sudah ditambahkan ke repository agar tampil di GitHub.
 
