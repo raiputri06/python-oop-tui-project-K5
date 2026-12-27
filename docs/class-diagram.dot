@@ -1,78 +1,79 @@
 digraph G {
-  graph [rankdir=BT, splines=true, nodesep=0.35, ranksep=0.8, fontname="DejaVu Sans", bgcolor="white", pad=0.3];
-  node  [shape=plain, fontname="DejaVu Sans", fontsize=10];
-  edge  [fontname="DejaVu Sans", fontsize=9];
-
-  Vehicle [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><i>«abstract»</i><br/><b>Vehicle</b></td></tr><hr/>
-    <tr><td align="left">- plate_number: str<br align="left"/>- brand: str<br align="left"/>- daily_rate: int<br align="left"/>- available: bool<br align="left"/></td></tr><hr/>
-    <tr><td align="left">+ brand = (setter) ⚡InvalidDataError<br align="left"/>+ daily_rate = (setter) ⚡InvalidDataError<br align="left"/>+ mark_rented() ⚡VehicleUnavailableError<br align="left"/>+ mark_returned() ⚡VehicleUnavailableError<br align="left"/>+ describe(): str<br align="left"/></td></tr></table>>];
-  InsuranceMixin [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><b>InsuranceMixin</b></td></tr><hr/>
-    <tr><td align="left">+ insurance_fee(days) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
-  Car [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><b>Car</b></td></tr><hr/>
-    <tr><td align="left">- seats: int<br align="left"/></td></tr><hr/>
-    <tr><td align="left">+ seats = (setter) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
-  Motorcycle [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><b>Motorcycle</b></td></tr><hr/>
-    <tr><td align="left">- motor_type: str<br align="left"/></td></tr><hr/>
-    <tr><td align="left">+ motor_type = (setter) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
-  Van [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><b>Van</b></td></tr><hr/>
-    <tr><td align="left">- capacity: int<br align="left"/></td></tr><hr/>
-    <tr><td align="left">+ capacity = (setter) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
-  Customer [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><b>Customer</b></td></tr><hr/>
-    <tr><td align="left">- customer_id: str<br align="left"/>- name: str<br align="left"/>- phone: str<br align="left"/></td></tr><hr/>
-    <tr><td align="left">+ name / phone = (setter) ⚡InvalidDataError<br align="left"/>+ from_string(id, text) ⚡InvalidDataError<br align="left"/></td></tr></table>>];
-  Invoice [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><b>Invoice</b></td></tr><hr/>
-    <tr><td align="left">- rent_cost: int<br align="left"/>- insurance_cost: int<br align="left"/></td></tr><hr/>
-    <tr><td align="left">+ Invoice(rent, insurance) ⚡InvalidDataError<br align="left"/>+ total: int<br align="left"/></td></tr></table>>];
-  Rental [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><b>Rental</b></td></tr><hr/>
-    <tr><td align="left">- rental_id: str<br align="left"/>- days: int<br align="left"/>- status: str<br align="left"/></td></tr><hr/>
-    <tr><td align="left">+ Rental(id, customer, vehicle, days) ⚡InvalidDataError<br align="left"/>+ start() ⚡RentalStateError, VehicleUnavailableError<br align="left"/>+ finish() ⚡RentalStateError, VehicleUnavailableError<br align="left"/>+ receipt(): str<br align="left"/></td></tr></table>>];
-  RentalManager [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB">
-    <tr><td><b>RentalManager</b></td></tr><hr/>
-    <tr><td align="left">- vehicles: dict<br align="left"/>- rentals: dict<br align="left"/></td></tr><hr/>
-    <tr><td align="left">+ add_vehicle(v) ⚡InvalidDataError<br align="left"/>+ find_vehicle(plat) ⚡VehicleNotFoundError<br align="left"/>+ rent_vehicle(plat, cust, days) ⚡InvalidDataError,<br align="left"/>      VehicleNotFoundError, VehicleUnavailableError<br align="left"/>+ return_vehicle(id) ⚡RentalNotFoundError, RentalStateError<br align="left"/></td></tr></table>>];
-
-  RentalError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
-    <tr><td><i>«exception»</i><br/><b>RentalError</b></td></tr><hr/>
-    <tr><td align="left">+ message: str<br align="left"/></td></tr></table>>];
-  InvalidDataError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
-    <tr><td><i>«exception»</i><br/><b>InvalidDataError</b></td></tr><hr/>
-    <tr><td align="left">+ field: str<br align="left"/>+ value: any<br align="left"/></td></tr></table>>];
-  VehicleNotFoundError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
-    <tr><td><i>«exception»</i><br/><b>VehicleNotFoundError</b></td></tr><hr/>
-    <tr><td align="left">+ plate_number: str<br align="left"/></td></tr></table>>];
-  VehicleUnavailableError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
-    <tr><td><i>«exception»</i><br/><b>VehicleUnavailableError</b></td></tr><hr/>
-    <tr><td align="left">+ plate_number: str<br align="left"/></td></tr></table>>];
-  RentalNotFoundError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
-    <tr><td><i>«exception»</i><br/><b>RentalNotFoundError</b></td></tr><hr/>
-    <tr><td align="left">+ rental_id: str<br align="left"/></td></tr></table>>];
-  RentalStateError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA">
-    <tr><td><i>«exception»</i><br/><b>RentalStateError</b></td></tr><hr/>
-    <tr><td align="left">+ rental_id: str<br align="left"/>+ status: str<br align="left"/></td></tr></table>>];
+  graph [rankdir=TB, splines=true, nodesep=0.3, ranksep=0.75, newrank=true, fontname="DejaVu Sans", bgcolor="white", pad=0.3];
+  node [shape=plain, fontname="DejaVu Sans", fontsize=10];
+  edge [fontname="DejaVu Sans", fontsize=9];
+  subgraph cluster_v { label="views"; fontsize=13; style="dashed,rounded"; color="#999999"; margin=14;
+  KendaraanView [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#EEF7EE"><tr><td><b>KendaraanView</b></td></tr><hr/><tr><td align="left" balign="left">- service: KendaraanService<br/></td></tr><hr/><tr><td align="left" balign="left">+ menu()<br/>+ tampilkan_daftar()<br/>+ cari_kendaraan()<br/>+ tambah_kendaraan()<br/>+ ubah_kendaraan()<br/>+ hapus_kendaraan()<br/></td></tr></table>>];
+  PelangganView [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#EEF7EE"><tr><td><b>PelangganView</b></td></tr><hr/><tr><td align="left" balign="left">- service: PelangganService<br/></td></tr><hr/><tr><td align="left" balign="left">+ menu()<br/>+ tampilkan_pelanggan()<br/>+ cari_pelanggan()<br/>+ detail_pelanggan()<br/>+ tambah_pelanggan()<br/>+ ubah_pelanggan()<br/>+ hapus_pelanggan()<br/></td></tr></table>>];
+  PenyewaanView [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#EEF7EE"><tr><td><b>PenyewaanView</b></td></tr><hr/><tr><td align="left" balign="left">- service: PenyewaanService<br/></td></tr><hr/><tr><td align="left" balign="left">+ menu()<br/>- _tampilkan_daftar()<br/>- _buat_penyewaan()<br/>- _kembalikan_kendaraan()<br/></td></tr></table>>];
+  }
+  subgraph cluster_s { label="services"; fontsize=13; style="dashed,rounded"; color="#999999"; margin=14;
+  KendaraanService [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FFF7E6"><tr><td><b>KendaraanService</b></td></tr><hr/><tr><td align="left" balign="left">- repository<br/></td></tr><hr/><tr><td align="left" balign="left">+ tambah_kendaraan(...) ⚡DataTidakValidError<br/>+ daftar_kendaraan()<br/>+ cari_kendaraan(plat)<br/>+ cari_kendaraan_kata_kunci(kata)<br/>+ ubah_kendaraan(...) ⚡KendaraanTidakDitemukanError,<br/>      KendaraanTidakTersediaError, DataTidakValidError<br/>+ hapus_kendaraan(plat) ⚡KendaraanTidakDitemukanError,<br/>      KendaraanTidakTersediaError<br/></td></tr></table>>];
+  PelangganService [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FFF7E6"><tr><td><b>PelangganService</b></td></tr><hr/><tr><td align="left" balign="left">- repository<br/></td></tr><hr/><tr><td align="left" balign="left">+ tambah_pelanggan(nama, telepon) ⚡DataTidakValidError<br/>+ daftar_pelanggan()<br/>+ cari_nama(kata) ⚡DataTidakValidError<br/>+ cari_pelanggan(id) ⚡DataTidakValidError<br/>+ ubah_pelanggan(id, nama, telepon) ⚡DataTidakValidError<br/>+ hapus_pelanggan(id) ⚡DataTidakValidError,<br/>      KesalahanRental<br/></td></tr></table>>];
+  PenyewaanService [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FFF7E6"><tr><td><b>PenyewaanService</b></td></tr><hr/><tr><td align="left" balign="left">- repository<br/>- kendaraan_repo<br/>- pelanggan_repo<br/></td></tr><hr/><tr><td align="left" balign="left">+ daftar_penyewaan() / daftar_aktif()<br/>+ daftar_kendaraan_tersedia()<br/>+ daftar_semua_kendaraan()<br/>+ daftar_pelanggan()<br/>+ cari_penyewaan(id) ⚡PenyewaanTidakDitemukanError<br/>+ cari_pelanggan(id) ⚡DataTidakValidError<br/>+ cari_kendaraan_tersedia(plat) ⚡KendaraanTidakDitemukanError,<br/>      KendaraanTidakTersediaError<br/>+ punya_asuransi(kendaraan): bool<br/>+ hitung_tagihan(kendaraan, lama, asuransi) ⚡DataTidakValidError<br/>+ buat_penyewaan(...) ⚡KesalahanRental (dan turunannya)<br/>+ kembalikan_kendaraan(id, ...) ⚡KesalahanRental (dan turunannya)<br/></td></tr></table>>];
+  }
+  subgraph cluster_r { label="repositories & database"; fontsize=13; style="dashed,rounded"; color="#999999"; margin=14;
+  KendaraanRepository [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F3EEFA"><tr><td><b>KendaraanRepository</b></td></tr><hr/><tr><td align="left" balign="left">+ tambah() / semua() / cari()<br/>+ ubah() / hapus()<br/>+ ubah_status(plat, status)<br/></td></tr></table>>];
+  PelangganRepository [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F3EEFA"><tr><td><b>PelangganRepository</b></td></tr><hr/><tr><td align="left" balign="left">+ tambah() / semua() / cari()<br/>+ ubah() / hapus()<br/></td></tr></table>>];
+  PenyewaanRepository [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F3EEFA"><tr><td><b>PenyewaanRepository</b></td></tr><hr/><tr><td align="left" balign="left">+ tambah() / semua() / cari()<br/>+ ubah() / hapus()<br/>+ ubah_status(id, status)<br/></td></tr></table>>];
+  KoneksiDatabase [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F3EEFA"><tr><td><b>KoneksiDatabase</b></td></tr><hr/><tr><td align="left" balign="left">+ database_path: Path<br/></td></tr><hr/><tr><td align="left" balign="left">+ buat_koneksi(): Connection<br/>+ inisialisasi_database()<br/></td></tr></table>>];
+  }
+  subgraph cluster_m { label="models"; fontsize=13; style="dashed,rounded"; color="#999999"; margin=14;
+  AsuransiMixin [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB"><tr><td><b>AsuransiMixin</b></td></tr><hr/><tr><td align="left" balign="left">+ TARIF_ASURANSI = 0.05<br/></td></tr><hr/><tr><td align="left" balign="left">+ hitung_biaya_asuransi(lama_sewa): int ⚡DataTidakValidError<br/></td></tr></table>>];
+  Kendaraan [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB"><tr><td><i>«abstract»</i><br/><b>Kendaraan</b></td></tr><hr/><tr><td align="left" balign="left"># _nomor_polisi: str<br/>- merek: str<br/>- tarif_harian: int<br/>- tersedia: bool<br/>- _total_dibuat: int (class)<br/></td></tr><hr/><tr><td align="left" balign="left">+ merek / tarif_harian (setter) ⚡DataTidakValidError<br/>+ tandai_disewa() ⚡KendaraanTidakTersediaError<br/>+ tandai_dikembalikan() ⚡KendaraanTidakTersediaError<br/>+ validasi_nomor_polisi(nomor): bool «static»<br/>+ jumlah_kendaraan_dibuat(): int «classmethod»<br/>+ informasi_kendaraan(): str «abstract»<br/></td></tr></table>>];
+  Mobil [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB"><tr><td><b>Mobil</b></td></tr><hr/><tr><td align="left" balign="left">- jumlah_kursi: int<br/></td></tr><hr/><tr><td align="left" balign="left">+ jumlah_kursi (setter) ⚡DataTidakValidError<br/>+ informasi_kendaraan(): str<br/></td></tr></table>>];
+  Motor [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB"><tr><td><b>Motor</b></td></tr><hr/><tr><td align="left" balign="left">- jenis_motor: str<br/></td></tr><hr/><tr><td align="left" balign="left">+ jenis_motor (setter) ⚡DataTidakValidError<br/>+ informasi_kendaraan(): str<br/></td></tr></table>>];
+  Van [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB"><tr><td><b>Van</b></td></tr><hr/><tr><td align="left" balign="left">- kapasitas_penumpang: int<br/></td></tr><hr/><tr><td align="left" balign="left">+ kapasitas_penumpang (setter) ⚡DataTidakValidError<br/>+ informasi_kendaraan(): str<br/></td></tr></table>>];
+  Pelanggan [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB"><tr><td><b>Pelanggan</b></td></tr><hr/><tr><td align="left" balign="left">- id_pelanggan: str<br/>- nama: str<br/>- nomor_telepon: str<br/></td></tr><hr/><tr><td align="left" balign="left">+ nama / nomor_telepon (setter) ⚡DataTidakValidError<br/>+ validasi_telepon(nilai): bool «static»<br/>+ dari_string(id, teks) «classmethod» ⚡DataTidakValidError<br/></td></tr></table>>];
+  Penyewaan [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB"><tr><td><b>Penyewaan</b></td></tr><hr/><tr><td align="left" balign="left">- id_penyewaan: str<br/>- lama_sewa: int<br/>- status: str<br/></td></tr><hr/><tr><td align="left" balign="left">+ Penyewaan(id, pelanggan, kendaraan, lama) ⚡DataTidakValidError<br/>+ atur_tagihan(tagihan) ⚡DataTidakValidError<br/>+ mulai() ⚡StatusPenyewaanError, KendaraanTidakTersediaError<br/>+ kembalikan() ⚡StatusPenyewaanError, KendaraanTidakTersediaError<br/>+ struk(): str<br/>+ total_pembayaran: int / aktif: bool<br/></td></tr></table>>];
+  Tagihan [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#F4F7FB"><tr><td><b>Tagihan</b></td></tr><hr/><tr><td align="left" balign="left">- biaya_sewa: int<br/>- biaya_asuransi: int<br/></td></tr><hr/><tr><td align="left" balign="left">+ Tagihan(sewa, asuransi) ⚡DataTidakValidError<br/>+ total_pembayaran: int<br/>+ format_rupiah(nilai): str «static» ⚡DataTidakValidError<br/></td></tr></table>>];
+  }
+  subgraph cluster_e { label="exceptions"; fontsize=13; style="dashed,rounded"; color="#999999"; margin=14;
   Exception [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#EEEEEE"><tr><td><i>«built-in»</i><br/><b>Exception</b></td></tr></table>>];
+  KesalahanRental [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA"><tr><td><i>«exception»</i><br/><b>KesalahanRental</b></td></tr><hr/><tr><td align="left" balign="left">+ message: str<br/></td></tr></table>>];
+  DataTidakValidError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA"><tr><td><i>«exception»</i><br/><b>DataTidakValidError</b></td></tr><hr/><tr><td align="left" balign="left">+ field: str<br/>+ value: any<br/></td></tr></table>>];
+  KendaraanTidakDitemukanError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA"><tr><td><i>«exception»</i><br/><b>KendaraanTidakDitemukanError</b></td></tr><hr/><tr><td align="left" balign="left">+ nomor_polisi: str<br/></td></tr></table>>];
+  KendaraanTidakTersediaError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA"><tr><td><i>«exception»</i><br/><b>KendaraanTidakTersediaError</b></td></tr><hr/><tr><td align="left" balign="left">+ nomor_polisi: str<br/></td></tr></table>>];
+  PenyewaanTidakDitemukanError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA"><tr><td><i>«exception»</i><br/><b>PenyewaanTidakDitemukanError</b></td></tr><hr/><tr><td align="left" balign="left">+ id_penyewaan: str<br/></td></tr></table>>];
+  StatusPenyewaanError [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="#FDECEA"><tr><td><i>«exception»</i><br/><b>StatusPenyewaanError</b></td></tr><hr/><tr><td align="left" balign="left">+ id_penyewaan: str<br/>+ status: str<br/></td></tr></table>>];
+  }
 
-  // pewarisan (segitiga kosong)
-  edge [arrowhead=empty];
-  Car -> Vehicle; Motorcycle -> Vehicle; Van -> Vehicle;
-  Car -> InsuranceMixin; Van -> InsuranceMixin;
-  RentalError -> Exception;
-  InvalidDataError -> RentalError; VehicleNotFoundError -> RentalError;
-  VehicleUnavailableError -> RentalError; RentalNotFoundError -> RentalError; RentalStateError -> RentalError;
+  { rank=same; KendaraanView; PelangganView; PenyewaanView; }
+  { rank=same; KendaraanService; PelangganService; PenyewaanService; }
+  { rank=same; KendaraanRepository; PelangganRepository; PenyewaanRepository; }
 
-  // asosiasi / komposisi / agregasi
-  edge [arrowhead=none, style=solid];
-  Rental -> Customer [arrowhead=vee, headlabel="1", taillabel="0..*"];
-  Rental -> Vehicle  [arrowhead=vee, headlabel="1", taillabel="0..*"];
-  Rental -> Invoice  [arrowhead=diamond, headlabel="1", taillabel="1"];
-  RentalManager -> Rental  [arrowhead=odiamond, headlabel="0..*", taillabel="1"];
-  RentalManager -> Vehicle [arrowhead=odiamond, headlabel="0..*", taillabel="1"];
+  // layer
+  edge [arrowhead=vee];
+  KendaraanView -> KendaraanService; PelangganView -> PelangganService; PenyewaanView -> PenyewaanService;
+  edge [dir=both, arrowtail=diamond, arrowhead=vee];
+  KendaraanService -> KendaraanRepository; PelangganService -> PelangganRepository;
+  PenyewaanService -> PenyewaanRepository; PenyewaanService -> KendaraanRepository; PenyewaanService -> PelangganRepository;
+  edge [dir=forward, style=dashed, arrowhead=vee];
+  KendaraanRepository -> KoneksiDatabase; PelangganRepository -> KoneksiDatabase; PenyewaanRepository -> KoneksiDatabase;
+  KendaraanRepository:w -> Kendaraan:nw [label="«create»"];
+  PelangganRepository:e -> Pelanggan:n [label="«create»"];
+  PenyewaanRepository:e -> Penyewaan:n [label="«create»"];
+  KoneksiDatabase -> AsuransiMixin [style=invis];
 
+  // pewarisan
+  edge [dir=back, style=solid, arrowtail=empty];
+  Kendaraan -> Mobil; Kendaraan -> Motor; Kendaraan -> Van;
+  AsuransiMixin -> Mobil; AsuransiMixin -> Van;
+  Exception -> KesalahanRental;
+  KesalahanRental -> DataTidakValidError;
+  KesalahanRental -> KendaraanTidakDitemukanError;
+  KesalahanRental -> KendaraanTidakTersediaError;
+  KesalahanRental -> PenyewaanTidakDitemukanError;
+  KesalahanRental -> StatusPenyewaanError;
+
+  // asosiasi & komposisi
+  edge [dir=forward, arrowhead=vee];
+  Penyewaan -> Kendaraan [taillabel="0..*", headlabel="1", constraint=false];
+  Penyewaan -> Pelanggan [taillabel="0..*", headlabel="1", constraint=false];
+  edge [dir=both, arrowtail=diamond, arrowhead=none];
+  Penyewaan -> Tagihan [taillabel="1", headlabel="1"];
+  { rank=same; Penyewaan; Pelanggan; Kendaraan; }
+  // susun exception secara vertikal di samping
+  edge [style=invis, dir=none];
+  KendaraanView -> Exception;
 }
