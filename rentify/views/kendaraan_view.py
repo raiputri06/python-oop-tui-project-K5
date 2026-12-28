@@ -1,7 +1,8 @@
+
 from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
-from rich.prompt import Confirm, IntPrompt, Prompt
+from rich.prompt import Confirm, FloatPrompt, IntPrompt, Prompt
 from rich.table import Table
 
 from ..exceptions import KesalahanRental
@@ -81,26 +82,10 @@ class KendaraanView:
 
     def cari_kendaraan(self):
         kata_kunci = Prompt.ask(
-            "Kata kunci (plat/merek/jenis/status/detail, kosongkan jika pakai tarif)",
-            default="",
-        ).strip()
-        tarif_raw = Prompt.ask(
-            "Tarif/hari maksimal (kosongkan jika tidak dibatasi)",
-            default="",
-        ).strip()
-
-        tarif_maks = None
-        if tarif_raw:
-            try:
-                tarif_maks = int(tarif_raw)
-            except ValueError:
-                self._info("Tarif maksimal harus berupa angka.")
-                return
-
-        hasil = self.service.cari_kendaraan_kata_kunci(
-            kata_kunci=kata_kunci,
-            tarif_maks=tarif_maks,
+            "Cari berdasarkan nomor polisi, merek, jenis, atau status"
         )
+
+        hasil = self.service.cari_kendaraan_kata_kunci(kata_kunci)
 
         if not hasil:
             self._info("Kendaraan tidak ditemukan.")
