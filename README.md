@@ -22,6 +22,7 @@ Aplikasi ini membantu pengelolaan data kendaraan dan pelanggan, pembuatan penyew
 ### 1. Pengelolaan kendaraan
 
 - Menambahkan data kendaraan.
+- Mencari data kendaraan.
 - Menampilkan daftar kendaraan.
 - Mengubah data kendaraan.
 - Menghapus data kendaraan.
